@@ -362,8 +362,28 @@ onAuthStateChanged(auth,u=>{const cur=localStorage.getItem("cf_cur");if(!u){if(c
 function start(u){let rt,pubP=[],myP=[],first=1,warned=0;
  const ref=()=>{clearTimeout(rt);rt=setTimeout(()=>window.cfRefresh&&window.cfRefresh(),250)},bad=e=>{if(!warned){warned=1;typeof toast==="function"&&toast(E[e.code]||"Could not load community data.")}},
  mp=d=>{const v=d.data();return{id:d.id,uid:v.h,who:v.who,t:v.t,ts:v.ts,vis:v.vis,au:v.uid,adm:!!v.adm,img:v.img||"",link:v.lk||""}},mg=()=>{const m=new Map();pubP.concat(myP).forEach(p=>m.set(p.id,p));DB.posts=[...m.values()];ref()};
+
+ window.cfPhoneGate=me=>{const old=document.getElementById("phg");if(!me)return;
+  if(me.phone){if(old)old.remove();document.documentElement.style.overflow="";return}
+  if(old)return;
+  const o=document.createElement("div");o.id="phg";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");
+  o.style.cssText="position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:#0b0b0d;color:#fff;font-family:system-ui,sans-serif;overflow:auto";
+  o.innerHTML='<div style="width:100%;max-width:420px"><div style="font-size:48px;text-align:center">📱</div><h1 style="font-size:24px;margin:10px 0 6px;text-align:center">Add your mobile number</h1><p style="opacity:.8;line-height:1.5;text-align:center;margin:0 0 18px">This is required to continue. Your admin uses it to contact you.</p>'
+   +'<div style="display:flex;gap:8px"><input id="phc" value="+91" inputmode="tel" maxlength="5" aria-label="Country code" style="width:78px;padding:14px 10px;border-radius:12px;border:1px solid #444;background:#17171b;color:#fff;font:inherit;text-align:center"><input id="phn" type="tel" inputmode="numeric" maxlength="14" placeholder="Mobile number" aria-label="Mobile number" autocomplete="tel-national" style="flex:1;min-width:0;padding:14px;border-radius:12px;border:1px solid #444;background:#17171b;color:#fff;font:inherit"></div>'
+   +'<p id="phe" style="color:#ff8a8a;min-height:20px;margin:10px 0 0;font-size:14px"></p><button id="phb" type="button" style="width:100%;padding:14px;border:0;border-radius:12px;background:#ff7a1a;color:#1a1208;font:inherit;font-weight:800;cursor:pointer;margin-top:6px">Continue</button>'
+   +'<button id="pho" type="button" style="width:100%;padding:12px;border:0;background:none;color:#aaa;font:inherit;cursor:pointer;margin-top:8px">Sign out</button></div>';
+  document.body.appendChild(o);document.documentElement.style.overflow="hidden";
+  const er=t=>{o.querySelector("#phe").textContent=t};
+  o.querySelector("#pho").onclick=()=>{try{localStorage.removeItem("cf_cur")}catch(e){}signOut(auth).then(()=>location.reload(),()=>location.reload())};
+  o.querySelector("#phb").onclick=async()=>{const cc=o.querySelector("#phc").value.trim(),n=o.querySelector("#phn").value.replace(/[\s\-]/g,"");
+   if(!/^\+[1-9]\d{0,3}$/.test(cc)){er("Enter the country code, for example +91");return}
+   if(!/^\d+$/.test(n)){er("Use digits only for the mobile number");return}
+   if(cc==="+91"&&!/^[6-9]\d{9}$/.test(n)){er("Enter a valid 10 digit Indian mobile number");return}
+   if(n.length<6||n.length>14){er("Enter a valid mobile number");return}
+   const b=o.querySelector("#phb");b.disabled=true;er("");
+   try{await updateDoc(doc(db,"users",u.uid),{phone:cc+n,phoneAt:Date.now()})}catch(e){b.disabled=false;er("Could not save. Check your internet and try again.")}}};
  onSnapshot(collection(db,"users"),sn=>{const m={};sn.forEach(d=>{const v=d.data();if(v.id)m[v.id]=Object.assign({},v,{name:v.name||v.id,uid:d.id})});DB.users=m;
-  const me=m[CUR];if(first&&me){first=0;if(Array.isArray(me.following)){S.fol=me.following.slice();try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}}}ref()},bad);
+  const me=m[CUR];window.cfPhoneGate(me);if(first&&me){first=0;if(Array.isArray(me.following)){S.fol=me.following.slice();try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}}}ref()},bad);
  onSnapshot(query(collection(db,"posts"),where("vis","==","Public")),sn=>{pubP=sn.docs.map(mp);mg()},bad);
  onSnapshot(query(collection(db,"posts"),where("uid","==",u.uid)),sn=>{myP=sn.docs.map(mp);mg()},bad);
  onSnapshot(collection(db,"likes"),sn=>{const m={};sn.forEach(d=>{const v=d.data();(m[v.p]=m[v.p]||[]).push(v.h)});DB.likes=m;ref()},bad);
