@@ -75,6 +75,14 @@ service cloud.firestore {
       allow read: if signedIn();
       allow write: if isAdmin();
     }
+    match /userPrivate/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'phone', 'phoneAt', 'ts'])
+        && (!('email' in request.resource.data) || (request.resource.data.email is string && request.resource.data.email.size() <= 200))
+        && (!('phone' in request.resource.data) || (request.resource.data.phone is string && request.resource.data.phone.size() <= 20));
+      allow delete: if isAdmin();
+    }
     match /submissions/{id} {
       allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid && id == request.resource.data.asg + '_' + request.auth.uid && request.resource.data.keys().hasOnly(['asg', 'asgTitle', 'uid', 'h', 'name', 'text', 'ts', 'max', 'rate']);
