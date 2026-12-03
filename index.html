@@ -278,6 +278,7 @@ nav{overflow-x:hidden}nav b.brand{min-width:0;flex:1 1 auto;margin-right:4px;whi
 .es-li{display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit}.es-no{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font:700 16px var(--mono);border:1px solid var(--line);background:#1f1a16;color:var(--bl);flex:none}.es-no.ok{background:#1f8f55;color:#fff;border-color:#1f8f55}
 .es-soon{opacity:.7}.es-q button.ok{border-color:#1f8f55;background:rgba(31,143,85,.18)}.es-q button.no{border-color:var(--rd);background:rgba(255,59,92,.14)}
 .es-hw label{display:flex;gap:10px;align-items:flex-start;margin:8px 0;line-height:1.5}
+.pvid{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;margin-top:10px;background:#000}.plinks{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 </style>
 </head>
 <body>
@@ -372,7 +373,7 @@ if(!localStorage.getItem("cf_cur"))getRedirectResult(auth).then(r=>{if(r)gdone(r
 onAuthStateChanged(auth,u=>{const cur=localStorage.getItem("cf_cur");if(!u){if(cur){localStorage.removeItem("cf_cur");location.reload()}return}if(cur&&!window._cfStarted){window._cfStarted=1;start(u)}});
 function start(u){let rt,pubP=[],myP=[],first=1,warned=0;
  const ref=()=>{clearTimeout(rt);rt=setTimeout(()=>window.cfRefresh&&window.cfRefresh(),250)},bad=e=>{if(!warned){warned=1;typeof toast==="function"&&toast(E[e.code]||"Could not load community data.")}},
- mp=d=>{const v=d.data();return{id:d.id,uid:v.h,who:v.who,t:v.t,ts:v.ts,vis:v.vis,au:v.uid,adm:!!v.adm,img:v.img||"",link:v.lk||""}},mg=()=>{const m=new Map();pubP.concat(myP).forEach(p=>m.set(p.id,p));DB.posts=[...m.values()];ref()};
+ mp=d=>{const v=d.data();return{id:d.id,uid:v.h,who:v.who,t:v.t,ts:v.ts,vis:v.vis,au:v.uid,adm:!!v.adm,img:v.img||"",link:v.lk||"",vid:v.vid||"",lks:Array.isArray(v.lks)?v.lks.slice(0,3):[]}},mg=()=>{const m=new Map();pubP.concat(myP).forEach(p=>m.set(p.id,p));DB.posts=[...m.values()];ref()};
 
  window._priv={};window._privOk=0;window._me=null;
  onSnapshot(doc(db,"userPrivate",u.uid),d=>{window._priv=d.exists()?d.data():{};window._privOk=1;window.cfPhoneCheck()},()=>{});
@@ -411,6 +412,7 @@ function start(u){let rt,pubP=[],myP=[],first=1,warned=0;
   addEventListener("paste",nb,true);addEventListener("drop",nb,true);
   addEventListener("beforeinput",e=>{if(window.cfNoPaste&&(/^insertFrom(Paste|Drop|Yank)/.test(e.inputType)||(e.inputType==="insertText"&&e.data&&e.data.length>30)))nb(e)},true)}
  onSnapshot(collection(db,"assignments"),sn=>{DB.asg=sn.docs.map(d=>Object.assign({id:d.id},d.data()));ref()},bad);
+ onSnapshot(collection(db,"studyMaterials"),sn=>{DB.sm=sn.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.ts||0)-(a.ts||0));ref()},()=>{});
  onSnapshot(query(collection(db,"submissions"),where("uid","==",u.uid)),sn=>{const m={};sn.forEach(d=>{m[d.data().asg]=d.data()});DB.mySub=m;ref()},bad);
  window.cfRemoveAsg=a=>deleteDoc(doc(db,"submissions",a.id+"_"+u.uid)).then(()=>{delete DB.mySub[a.id];ref()});
  window.cfSubmitAsg=async(a,text,rate)=>{if(window.cfOnePhone){const ud=await getDoc(doc(db,"users",u.uid)),dv=ud.exists()?ud.data().dev:"";if(dv&&dv!==DEV){const er=new Error("lock");er.lock=1;throw er}if(!dv)await updateDoc(doc(db,"users",u.uid),{dev:DEV})}
@@ -553,6 +555,8 @@ const esFb=s=>{let h="",ty="",buf=[];const fl=()=>{if(!buf.length)return;
   h+=ty==="u"?"<ul>"+buf.map(l=>"<li>"+esFi(l.slice(2))+"</li>").join("")+"</ul>":ty==="o"?"<ol>"+buf.map(l=>"<li>"+esFi(l.replace(/^\d+\. /,""))+"</li>").join("")+"</ol>":"<p>"+buf.map(esFi).join("<br>")+"</p>";buf=[]};
   String(s).split("\n").forEach(l=>{if(!l.trim()){fl();ty="";return}const t=/^- /.test(l)?"u":/^\d+\. /.test(l)?"o":"p";if(t!==ty){fl();ty=t}buf.push(l)});fl();return h};
 const esTbl=t=>t?'<div class="es-tb"><table><thead><tr>'+t.head.map(x=>"<th>"+esFi(x)+"</th>").join("")+"</tr></thead><tbody>"+t.rows.map(r=>"<tr>"+r.map(c=>"<td>"+esFi(c)+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>":"";
+const smFor=d=>(DB.sm||[]).filter(m=>(+m.day||0)===d);
+const smHtml=L=>L.map(m=>`<div class="es-card"><b>${esc(String(m.title||"Material"))}</b>${m.t?`<p>${esc(String(m.t))}</p>`:""}${safeImg(m.img)?`<img class="pimg" src="${safeImg(m.img)}" alt="" loading="lazy">`:""}${vidHtml(m.vid)}${linksHtml({lks:Array.isArray(m.lks)?m.lks.slice(0,3):[]})}</div>`).join("");
 const esCodes=n=>ES[n-1].sec.flatMap(s=>s.code||[]);
 function study(){const dn=esDoneN(),nx=esNext();
   V.innerHTML=`<h2>📘 Easy study</h2><p class="hint">C programming · Easy English + Tanglish · step by step</p>
@@ -563,6 +567,7 @@ function study(){const dn=esDoneN(),nx=esNext();
   <ul><li>Daily 30 to 60 minutes padinga. Consistency dhaan important.</li><li>Code-a **copy paste pannaadheenga**. Ovvoru line-um purinjittu neengalae type pannunga.</li><li>▶ Run pannaradhukku munnaadi, **output enna varum nu guess** pannunga.</li><li>Error vandha bayappadaadheenga. Error message-la line number irukkum, adha padinga.</li><li>Lesson mudinja apram quiz and homework kattayam pannunga. Doubt na <a href="#guru">C Guru</a>-kitta kelunga.</li></ul></div>
   <div class="es-card"><b>${dn} / ${ES.length} lessons done</b><div class="bar"><div style="width:${dn/ES.length*100}%"></div></div>
   <div class="row"><a href="#study-${nx}"><button class="b3">${dn?"Continue: Day "+nx:"Start Day 1"}</button></a><a href="#lab"><button class="ghost">Training lab</button></a></div></div>
+  ${smFor(0).length?`<h3>📎 From your admin</h3>${smHtml(smFor(0))}`:""}
   <h3>Lessons</h3>${ES.map(L=>`<a class="es-card es-li" href="#study-${L.n}"><span class="es-no ${esS().done[L.n]?"ok":""}">${esS().done[L.n]?"✓":L.n}</span><span><b>Day ${L.n}: ${esc(L.t)}</b><br><span class="hint">${esc(L.tg)}</span></span></a>`).join("")}
   <h3>Coming next</h3><div class="es-card es-soon"><p class="hint">Indha lessons innum varum:</p>${ESNEXT.map((t,i)=>`<span class="chip">Day ${ES.length+i+1}: ${esc(t)}</span>`).join(" ")}</div>`}
 function studyLesson(n){const L=ES[n-1];if(!L){location.hash="#study";return}
@@ -571,6 +576,7 @@ function studyLesson(n){const L=ES[n-1];if(!L){location.hash="#study";return}
   V.innerHTML=`<p><a href="#study">← All lessons</a></p><h2>Day ${n}: ${esc(L.t)}</h2><p class="hint">${esc(L.tg)}</p>
   <div class="es-card"><b>Indha lesson-la kathukkapora:</b><ul>${L.goal.map(g=>"<li>"+esFi(g)+"</li>").join("")}</ul></div>
   ${sec}
+  ${smFor(n).length?`<h3>📎 Extra material from your admin</h3>${smHtml(smFor(n))}`:""}
   <h3>⚠️ Common mistakes</h3><div class="es-card es-mist"><ul>${L.mist.map(m=>"<li>"+esFi(m)+"</li>").join("")}</ul></div>
   <h3>🧠 Quiz</h3><div class="card q es-q" id="esq">${L.quiz.map((q,qi)=>`<div class="es-qq" data-q="${qi}"><p><b>${qi+1}. ${esc(q.q)}</b></p>${q.o.map((o,oi)=>`<button data-q="${qi}" data-o="${oi}">${esc(o)}</button>`).join("")}<p class="hint es-w" style="display:none"></p></div>`).join("")}<p id="esqs" class="hint"></p></div>
   <h3>📝 Homework</h3><div class="es-card es-hw">${L.hw.map((h,i)=>`<label><input type="checkbox" data-h="${i}" ${esS().hw[n+"-"+i]?"checked":""}><span>${esFi(h)}</span></label>`).join("")}</div>
@@ -1049,7 +1055,7 @@ const fol=id=>DB.fing.includes(id),req=id=>DB.reqOut.includes(id),fb=id=>fol(id)
 const CM=()=>DB.cm,canSee=x=>{if(x.uid===CUR)return true;const a=ACC()[x.uid];if(a&&ust(a).vis==="private")return false;return x.vis==="Public"||(x.vis==="Followers only"&&fol(x.uid))};
 const LK=()=>DB.likes,GP=()=>DB.posts;
 const ust=u=>({d:u.d||0,x:u.x||0,bio:u.bio||"",photo:u.photo||"",vis:u.vis||"public",ax:u.ax||0,n:u.name});
-const pcard=(o,d)=>{const L=LK()[o.id]||[],lk=L.includes(CUR),bm=(S.bm||{})[o.id];return `<article class="pc"><header>${avh(o.photo||"",o.who,1)}<div><b>${esc(o.who)}${o.adm?' <span class="admb">Admin</span>':""}</b><small>${o.adm?"":"@"+esc(o.uid)+" · "}${ago(o.ts)}</small></div>${o.uid===CUR?`<button class="ghost x" data-del="${o.id}">Delete</button>`:""}</header><p ${d?"":`data-open="${o.id}"`}>${esc(o.txt)}</p>${safeUrl(o.img)?`<img class="pimg" src="${q(safeUrl(o.img))}" alt="" loading="lazy">`:""}${safeUrl(o.link)?`<a class="b3 plink" href="${q(safeUrl(o.link))}" target="_blank" rel="noopener">Open link</a>`:""}<footer><button data-lk="${o.id}" class="${lk?"on":""}" aria-pressed="${lk}" aria-label="Like">${IC.heart}<span>${L.length}</span></button>${d?"":`<button data-open="${o.id}" aria-label="Comments">${IC.chat}<span>${(CM()[o.id]||[]).length}</span></button>`}<button data-bm="${o.id}" class="${bm?"on":""}" aria-pressed="${!!bm}" aria-label="Save post">${IC.mark}</button></footer></article>`};
+const pcard=(o,d)=>{const L=LK()[o.id]||[],lk=L.includes(CUR),bm=(S.bm||{})[o.id];return `<article class="pc"><header>${avh(o.photo||"",o.who,1)}<div><b>${esc(o.who)}${o.adm?' <span class="admb">Admin</span>':""}</b><small>${o.adm?"":"@"+esc(o.uid)+" · "}${ago(o.ts)}</small></div>${o.uid===CUR?`<button class="ghost x" data-del="${o.id}">Delete</button>`:""}</header><p ${d?"":`data-open="${o.id}"`}>${esc(o.txt)}</p>${safeImg(o.img)?`<img class="pimg" src="${safeImg(o.img)}" alt="" loading="lazy">`:""}${vidHtml(o.vid)}${linksHtml(o)}<footer><button data-lk="${o.id}" class="${lk?"on":""}" aria-pressed="${lk}" aria-label="Like">${IC.heart}<span>${L.length}</span></button>${d?"":`<button data-open="${o.id}" aria-label="Comments">${IC.chat}<span>${(CM()[o.id]||[]).length}</span></button>`}<button data-bm="${o.id}" class="${bm?"on":""}" aria-pressed="${!!bm}" aria-label="Save post">${IC.mark}</button></footer></article>`};
 function bindP(B,re){B.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>{location.hash="#post-"+b.dataset.open});
  B.querySelectorAll("[data-lk]").forEach(b=>b.onclick=()=>{cfLike(b.dataset.lk);re()});
  B.querySelectorAll("[data-bm]").forEach(b=>b.onclick=()=>{S.bm=S.bm||{};S.bm[b.dataset.bm]=!S.bm[b.dataset.bm];save();re()});
@@ -1067,7 +1073,7 @@ function profile(){const t=window._ptab||"grid",{n,p}=me(),nd=nextDay(),TB=[["gr
  V.querySelectorAll("[data-tb]").forEach(b=>b.onclick=()=>{window._ptab=b.dataset.tb;window._pv=null;profile()});
  const B=$("#tb");({grid:tGrid,posts:tPosts,people:tPpl,settings:setg}[t]||tGrid)(B)}
 function tGrid(B){const nd=nextDay();B.innerHTML=`<div class="pg">${T.map((x,i)=>`<a href="#day-${i+1}" class="${S.done[i+1]?"done":i+1===nd?"cur":""}" title="${esc(x)}">${i+1}<small>${esc(x)}</small></a>`).join("")}</div>`}
-function feed(){const ph=me().p.photo;return GP().filter(x=>x.uid===CUR||(fol(x.uid)&&canSee(x))).map(x=>({id:x.id,who:x.who,uid:x.uid,txt:x.t,ts:x.ts,adm:x.adm,img:x.img,link:x.link,photo:x.uid===CUR?ph:""})).sort((a,b)=>b.ts-a.ts)}
+function feed(){const ph=me().p.photo;return GP().filter(x=>x.uid===CUR||(fol(x.uid)&&canSee(x))).map(x=>({id:x.id,who:x.who,uid:x.uid,txt:x.t,ts:x.ts,adm:x.adm,img:x.img,link:x.link,vid:x.vid,lks:x.lks,photo:x.uid===CUR?ph:""})).sort((a,b)=>b.ts-a.ts)}
 function tPosts_old(B){const it=feed(),nd=nextDay();
  B.innerHTML=`<div class="pc cmp"><label for="pt" class="hint">Share what you learned today</label><textarea id="pt" rows="3" maxlength="280" placeholder="Day ${nd}: ${esc(T[nd-1])}. What clicked?"></textarea><div class="row" style="margin:8px 0 0"><select id="pa" aria-label="Audience"><option>Public</option><option>Private</option></select><button class="b3" id="pb" style="margin-left:auto;padding:9px 20px;box-shadow:none">Post</button></div></div>`+(it.length?it.map(o=>pcard(o)).join(""):`<p class="hint" style="text-align:center;padding:24px">No posts yet. Share your first win, or follow learners in People.</p>`);
  $("#pb").onclick=()=>{const v=$("#pt").value.trim();if(!v){toast("Write something first");return}cfPost(v,$("#pa").value);toast("Posted ✓");tPosts(B)};
@@ -1088,12 +1094,20 @@ function uview(B,u){const f=fol(u.id),t=ust(u),ok=t.vis==="public"||f,P=GP().fil
 
 function postView(id){const x=GP().find(z=>z.id===id),ok=x&&canSee(x),bk=()=>{history.length>1?history.back():location.hash="#profile"};
  if(!ok){V.innerHTML=`<div class="pvh"><button class="ghost" id="bk" aria-label="Back">←</button><h2>Post</h2></div><p class="hint" style="padding:24px;text-align:center">This post isn't available.</p>`;$("#bk").onclick=bk;return}
- const a=ACC()[x.uid],o={id:x.id,who:x.who,uid:x.uid,txt:x.t,ts:x.ts,adm:x.adm,img:x.img,link:x.link,photo:x.uid===CUR?me().p.photo:(a?ust(a).photo:"")},C=CM()[id]||[];
+ const a=ACC()[x.uid],o={id:x.id,who:x.who,uid:x.uid,txt:x.t,ts:x.ts,adm:x.adm,img:x.img,link:x.link,vid:x.vid,lks:x.lks,photo:x.uid===CUR?me().p.photo:(a?ust(a).photo:"")},C=CM()[id]||[];
  V.innerHTML=`<div class="pvh"><button class="ghost" id="bk" aria-label="Back">←</button><h2>Post</h2></div>`+pcard(o,1)+`<div class="pc"><b>Comments (${C.length})</b>${C.map(c=>`<p class="cm"><b>@${esc(c.uid)}</b> ${esc(c.t)} <small class="hint">${ago(c.ts)}</small></p>`).join("")||`<p class="hint cm">No comments yet.</p>`}<p class="hint" style="margin-top:10px">Comments are turned off. Only admins can post.</p></div>`;
  $("#bk").onclick=bk;bindP(V,()=>postView(id));}
 
+const qa=s=>String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const safeImg=u=>{u=String(u||"");return /^https:\/\/[^\s"'<>]+$/.test(u)||/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u)?u:""};
+const vidHtml=u=>{u=safeUrl(u);if(!u)return"";let m;
+ if((m=u.match(/^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{6,15})/)))return`<iframe class="pvid" src="https://www.youtube-nocookie.com/embed/${m[1]}" title="Video" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+ if((m=u.match(/^https:\/\/drive\.google\.com\/file\/d\/([\w-]{10,})/)))return`<iframe class="pvid" src="https://drive.google.com/file/d/${m[1]}/preview" title="Video" loading="lazy" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+ if(/^https:\/\/[^\s"'<>]+\.(?:mp4|webm|ogg)(?:\?[^\s"'<>]*)?$/i.test(u))return`<video class="pvid" controls playsinline preload="metadata" src="${qa(u)}"></video>`;
+ return`<a class="b3 plink" href="${qa(u)}" target="_blank" rel="noopener">▶ Watch video</a>`};
+const linksHtml=o=>{const L=(o.lks&&o.lks.length?o.lks:(o.link?[{n:"",u:o.link}]:[])).filter(l=>l&&safeUrl(l.u));return L.length?`<div class="plinks">`+L.map(l=>`<a class="b3 plink" href="${qa(safeUrl(l.u))}" target="_blank" rel="noopener">${esc(String(l.n||"Open link").slice(0,40))}</a>`).join("")+`</div>`:""};
 const safeUrl=u=>/^https:\/\//.test(String(u||""))?String(u):"";
-const po=x=>({id:x.id,who:x.who,uid:x.uid,txt:x.t,ts:x.ts,adm:x.adm,img:x.img,link:x.link,photo:x.uid===CUR?me().p.photo:(ACC()[x.uid]?ust(ACC()[x.uid]).photo:"")});
+const po=x=>({id:x.id,who:x.who,uid:x.uid,txt:x.t,ts:x.ts,adm:x.adm,img:x.img,link:x.link,vid:x.vid,lks:x.lks,photo:x.uid===CUR?me().p.photo:(ACC()[x.uid]?ust(ACC()[x.uid]).photo:"")});
 function scoreExam(e,ans){const total=e.qs.length;let score=0;e.qs.forEach((q,i)=>{if(ans[i]===q.a)score++});const pct=total?Math.round(score/total*100):0;return{score,total,pct,pass:pct>=(e.pass||0)}}
 function home(){const all=Object.values(ACC()).filter(u=>u.id!==CUR&&ust(u).vis!=="private");
  V.innerHTML=`<div class="row" style="justify-content:space-between;margin:0"><h2>Community</h2><a class="ghost" href="#dash" style="padding:8px 14px;text-decoration:none;border-radius:10px">📊 Dashboard</a></div><div id="as"></div><div id="ex"></div><div class="srch"><input type="text" id="hs" placeholder="Search @id, name or post" aria-label="Search people and posts"></div><div id="hr"></div>`;
