@@ -75,6 +75,10 @@ service cloud.firestore {
       allow read: if signedIn();
       allow write: if isAdmin();
     }
+    match /studyMaterials/{id} {
+      allow read: if signedIn();
+      allow create, update, delete: if isAdmin();
+    }
     match /userPrivate/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow create, update: if signedIn() && request.auth.uid == uid
