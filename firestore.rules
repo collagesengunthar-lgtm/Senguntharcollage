@@ -79,6 +79,21 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create, update, delete: if isAdmin();
     }
+    match /messages/{id} {
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['members', 'from', 'to', 'fh', 'th', 'text', 'ts'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.members.size() == 2
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.to in request.resource.data.members
+        && request.resource.data.to != request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.ts is number;
+      allow delete: if signedIn() && resource.data.from == request.auth.uid;
+    }
     match /userPrivate/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow create, update: if signedIn() && request.auth.uid == uid
@@ -89,8 +104,8 @@ service cloud.firestore {
     }
     match /submissions/{id} {
       allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && id == request.resource.data.asg + '_' + request.auth.uid && request.resource.data.keys().hasOnly(['asg', 'asgTitle', 'uid', 'h', 'name', 'text', 'ts', 'max', 'rate']);
-      allow update: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid && !('xp' in resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'ts', 'rate']));
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && id == request.resource.data.asg + '_' + request.auth.uid && request.resource.data.keys().hasOnly(['asg', 'asgTitle', 'uid', 'h', 'name', 'text', 'ts', 'max', 'rate', 'pb']) && (!('pb' in request.resource.data) || request.resource.data.pb is number);
+      allow update: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid && !('xp' in resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'ts', 'rate', 'pb']) && (!('pb' in request.resource.data) || request.resource.data.pb is number));
       allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid && !('xp' in resource.data));
     }
   }
