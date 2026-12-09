@@ -718,17 +718,18 @@ window.cfDeptGate=me=>{
  document.getElementById("dpo").onclick=()=>{try{signOut(auth)}catch(e){}};
  document.getElementById("dpn").onclick=()=>{const v=document.getElementById("dps").value,e=document.getElementById("dpe"),b=document.getElementById("dpn");if(!v){e.textContent="Please choose your department.";return}b.disabled=true;b.textContent="Saving…";
   setDoc(doc(db,"users",u.uid),{dept:v},{merge:true}).then(()=>{o.remove();document.documentElement.style.overflow="";window._me=Object.assign({},window._me,{dept:v});window.cfPhoneCheck&&window.cfPhoneCheck()},()=>{b.disabled=false;b.textContent="Next";e.textContent="Could not save. Check your internet connection and try again."})}};
+const IG_CUT=1796804440986;
 window.cfIgGate=()=>{
  if(document.getElementById("igg"))return;
  const IGU="https://www.instagram.com/crushhyy_boy",KEY="cf_ig_open_"+u.uid;
  const o=document.createElement("div");o.id="igg";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");
  o.style.cssText="position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 50% 0,#2a0f4d,#0b0b0d 70%);color:#fff;overflow:auto";
- o.innerHTML='<div class="pxbox"><span class="pxstep">STEP 1 OF 3</span><br><span class="pxbig">📷</span><h1>Follow on Instagram</h1><p>Follow <b style="color:#ffe600">@crushhyy_boy</b> to unlock the app. Tap the button, follow, then come back here.</p><button id="igo" type="button">▶ Open Instagram</button><button id="ign" type="button" disabled>Next → Department</button><div class="pxm" id="igm"></div><button id="igs" type="button">Sign out</button></div>';
+ o.innerHTML='<div class="pxbox"><span class="pxstep">STEP 1 OF 3</span><br><span class="pxbig">📷</span><h1>Follow on Instagram</h1><p>Follow <b style="color:#ffe600">@crushhyy_boy</b> to unlock the app. Tap the button, follow, then come back here.</p><button id="igo" type="button">▶ Open Instagram</button><button id="ign" type="button" style="display:none">Next → Department</button><div class="pxm" id="igm"></div><button id="igs" type="button">Sign out</button></div>';
  document.body.appendChild(o);document.documentElement.style.overflow="hidden";
  const nb=o.querySelector("#ign"),m=o.querySelector("#igm");
  const ripple=e=>{const b=e.currentTarget,r=b.getBoundingClientRect(),d=document.createElement("span");d.className="pxr";d.style.cssText="left:"+(e.clientX-r.left)+"px;top:"+(e.clientY-r.top)+"px;width:20px;height:20px";b.appendChild(d);setTimeout(()=>d.remove(),650);try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}};
  o.querySelectorAll("button").forEach(b=>b.addEventListener("pointerdown",ripple));
- const check=()=>{let t=0;try{t=+localStorage.getItem(KEY)||0}catch(_){}if(t&&Date.now()-t>=4000){nb.disabled=false;m.textContent="Welcome back! Tap Next."}};
+ const check=()=>{let t=0;try{t=+localStorage.getItem(KEY)||0}catch(_){}if(t&&Date.now()-t>=4000){nb.style.display="block";nb.disabled=false;m.textContent="Done! Tap Next to continue."}};
  check();
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});addEventListener("focus",check);
  o.querySelector("#igo").onclick=()=>{try{localStorage.setItem(KEY,String(Date.now()))}catch(_){}m.textContent="Follow, then come back to this page…";window.open(IGU,"_blank","noopener");setTimeout(check,4200)};
@@ -736,7 +737,7 @@ window.cfIgGate=()=>{
   setDoc(doc(db,"userPrivate",u.uid),{igAt:Date.now()},{merge:true}).then(()=>{window._priv=Object.assign({},window._priv,{igAt:Date.now()});o.remove();document.documentElement.style.overflow="";window.cfPhoneCheck&&window.cfPhoneCheck()},()=>{nb.disabled=false;nb.textContent="Next → Department";m.style.color="#ff7b8a";m.textContent="Could not save. Check internet and try again."})};
  o.querySelector("#igs").onclick=()=>{try{localStorage.removeItem("cf_cur")}catch(e){}signOut(auth).then(()=>location.reload(),()=>location.reload())}};
 window.cfPhoneCheck=()=>{const old=document.getElementById("phg"),me=window._me,pr=window._priv||{};if(!me||!window._privOk)return;
- if(!pr.igAt){window.cfIgGate();return}{const ig=document.getElementById("igg");if(ig){ig.remove();document.documentElement.style.overflow=""}}
+ if(!pr.igAt&&me.ts&&me.ts>=IG_CUT){window.cfIgGate();return}{const ig=document.getElementById("igg");if(ig){ig.remove();document.documentElement.style.overflow=""}}
   if(!me.dept){window.cfDeptGate(me);return}{const dg=document.getElementById("dpg");if(dg){dg.remove();document.documentElement.style.overflow=""}}
   if(u.email&&pr.email!==u.email&&!window._emSaved){window._emSaved=1;setDoc(doc(db,"userPrivate",u.uid),{email:u.email,ts:Date.now()},{merge:true}).catch(()=>{})}
   if(pr.phone){if(old)old.remove();document.documentElement.style.overflow="";return}
