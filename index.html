@@ -596,6 +596,14 @@ input:focus,textarea:focus,select:focus,.code:focus{border-color:var(--pu)!impor
 @media (prefers-reduced-motion:reduce){.pxc,.pxc::after,.pxc i,.pxe,#igg .pxbox,#igg .pxbig{animation:none!important}}
 @media (max-width:380px){.pxc strong{font-size:13px}}
 </style>
+<style id="cf-ld">
+.cf-ld{position:relative!important;color:transparent!important;-webkit-text-fill-color:transparent!important;pointer-events:none!important;cursor:wait!important}
+.cf-ld>*{visibility:hidden}
+.cf-ld::after{content:"";position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:cfsp .7s linear infinite;filter:drop-shadow(0 0 1px rgba(0,0,0,.6))}
+@keyframes cfsp{to{transform:rotate(360deg)}}
+</style>
+<script>window.cfBtn=null;window.cfBt=0;document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button");if(b){window.cfBtn=b;window.cfBt=Date.now()}},true);
+window.cfWrap=function(fn){return async function(){var b=window.cfBtn&&Date.now()-window.cfBt<2000&&document.contains(window.cfBtn)?window.cfBtn:null;if(b){b.classList.add("cf-ld");b.disabled=true}try{return await fn.apply(this,arguments)}finally{if(b){b.classList.remove("cf-ld");b.disabled=false}}}};</script>
 </head>
 <body>
 
@@ -699,6 +707,7 @@ window.cfFb={
  async reset(em){try{await sendPasswordResetEmail(auth,em)}catch(e){fail(e)}},
  out(){return signOut(auth)}};
 window.cfFbSign=async()=>{try{await gdone(await signInWithPopup(auth,pr))}catch(e){if(e.code==="auth/popup-blocked"){try{await signInWithRedirect(auth,pr);return}catch(x){e=x}}window.cfErr(E[e.code]||"Google sign-in failed. Please try again.")}};
+for(const k of["signUp","signIn","reset"])window.cfFb[k]=window.cfWrap(window.cfFb[k]);window.cfFbSign=window.cfWrap(window.cfFbSign);
 if(!localStorage.getItem("cf_cur"))getRedirectResult(auth).then(r=>{if(r)gdone(r).catch(e=>window.cfErr(E[e.code]||"Sign-in failed."))}).catch(()=>{});
 onAuthStateChanged(auth,u=>{const cur=localStorage.getItem("cf_cur");if(!u){if(cur){localStorage.removeItem("cf_cur");location.reload()}return}if(cur&&!window._cfStarted){window._cfStarted=1;start(u)}});
 function start(u){let rt,pubP=[],myP=[],first=1,warned=0;
@@ -716,8 +725,8 @@ window.cfDeptGate=me=>{
  o.innerHTML='<div style="width:100%;max-width:420px"><div style="font-size:48px;text-align:center">🏫</div><p style="text-align:center;opacity:.6;margin:0;font-size:12px;letter-spacing:2px">STEP 2 OF 3</p><h1 style="font-size:24px;margin:10px 0 6px;text-align:center">Select your department</h1><p style="opacity:.8;line-height:1.5;text-align:center;margin:0 0 18px">Choose your class. Your advisor checks your assignments and gives your marks. Only your admin can change it later.</p><select id="dps" aria-label="Department" style="width:100%;padding:14px 12px;border-radius:12px;border:1px solid #444;background:#17171b;color:#fff;font:inherit"><option value="">Choose department</option>'+DEPTS.map(d=>'<option>'+d+'</option>').join("")+'</select><p id="dpe" style="color:#ff7b8a;min-height:20px;margin:8px 0;font-size:14px"></p><button id="dpn" style="width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,#ff7a1a,#ffb347);color:#1a0c00;font:700 16px system-ui;cursor:pointer">Next</button><button id="dpo" style="width:100%;margin-top:10px;padding:12px;border:1px solid #444;border-radius:12px;background:transparent;color:#fff;font:inherit;cursor:pointer">Sign out</button></div>';
  document.body.appendChild(o);document.documentElement.style.overflow="hidden";
  document.getElementById("dpo").onclick=()=>{try{signOut(auth)}catch(e){}};
- document.getElementById("dpn").onclick=()=>{const v=document.getElementById("dps").value,e=document.getElementById("dpe"),b=document.getElementById("dpn");if(!v){e.textContent="Please choose your department.";return}b.disabled=true;b.textContent="Saving…";
-  setDoc(doc(db,"users",u.uid),{dept:v},{merge:true}).then(()=>{o.remove();document.documentElement.style.overflow="";window._me=Object.assign({},window._me,{dept:v});window.cfPhoneCheck&&window.cfPhoneCheck()},()=>{b.disabled=false;b.textContent="Next";e.textContent="Could not save. Check your internet connection and try again."})}};
+ document.getElementById("dpn").onclick=()=>{const v=document.getElementById("dps").value,e=document.getElementById("dpe"),b=document.getElementById("dpn");if(!v){e.textContent="Please choose your department.";return}b.disabled=true;b.classList.add("cf-ld");
+  setDoc(doc(db,"users",u.uid),{dept:v},{merge:true}).then(()=>{o.remove();document.documentElement.style.overflow="";window._me=Object.assign({},window._me,{dept:v});window.cfPhoneCheck&&window.cfPhoneCheck()},()=>{b.disabled=false;b.classList.remove("cf-ld");e.textContent="Could not save. Check your internet connection and try again."})}};
 const IG_CUT=1796804440986;
 window.cfIgGate=()=>{
  if(document.getElementById("igg"))return;
@@ -733,8 +742,8 @@ window.cfIgGate=()=>{
  check();
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});addEventListener("focus",check);
  o.querySelector("#igo").onclick=()=>{try{localStorage.setItem(KEY,String(Date.now()))}catch(_){}m.textContent="Follow, then come back to this page…";window.open(IGU,"_blank","noopener");setTimeout(check,4200)};
- nb.onclick=()=>{if(nb.disabled)return;nb.disabled=true;nb.textContent="Saving…";
-  setDoc(doc(db,"userPrivate",u.uid),{igAt:Date.now()},{merge:true}).then(()=>{window._priv=Object.assign({},window._priv,{igAt:Date.now()});o.remove();document.documentElement.style.overflow="";window.cfPhoneCheck&&window.cfPhoneCheck()},()=>{nb.disabled=false;nb.textContent="Next → Department";m.style.color="#ff7b8a";m.textContent="Could not save. Check internet and try again."})};
+ nb.onclick=()=>{if(nb.disabled)return;nb.disabled=true;nb.classList.add("cf-ld");
+  setDoc(doc(db,"userPrivate",u.uid),{igAt:Date.now()},{merge:true}).then(()=>{window._priv=Object.assign({},window._priv,{igAt:Date.now()});o.remove();document.documentElement.style.overflow="";window.cfPhoneCheck&&window.cfPhoneCheck()},()=>{nb.disabled=false;nb.classList.remove("cf-ld");m.style.color="#ff7b8a";m.textContent="Could not save. Check internet and try again."})};
  o.querySelector("#igs").onclick=()=>{try{localStorage.removeItem("cf_cur")}catch(e){}signOut(auth).then(()=>location.reload(),()=>location.reload())}};
 window.cfPhoneCheck=()=>{const old=document.getElementById("phg"),me=window._me,pr=window._priv||{};if(!me||!window._privOk)return;
  if(!pr.igAt&&me.ts&&me.ts>=IG_CUT){window.cfIgGate();return}{const ig=document.getElementById("igg");if(ig){ig.remove();document.documentElement.style.overflow=""}}
@@ -757,8 +766,8 @@ window.cfPhoneCheck=()=>{const old=document.getElementById("phg"),me=window._me,
    if(!/^\d+$/.test(n)){er("Use digits only for the mobile number");return}
    if(cc==="+91"&&!/^[6-9]\d{9}$/.test(n)){er("Enter a valid 10 digit Indian mobile number");return}
    if(n.length<6||n.length>14){er("Enter a valid mobile number");return}
-   const b=o.querySelector("#phb");b.disabled=true;er("");
-   try{await setDoc(doc(db,"userPrivate",u.uid),{phone:cc+n,phoneAt:Date.now()},{merge:true})}catch(e){b.disabled=false;er("Could not save. Check your internet and try again.")}}};
+   const b=o.querySelector("#phb");b.disabled=true;b.classList.add("cf-ld");er("");
+   try{await setDoc(doc(db,"userPrivate",u.uid),{phone:cc+n,phoneAt:Date.now()},{merge:true})}catch(e){b.disabled=false;b.classList.remove("cf-ld");er("Could not save. Check your internet and try again.")}}};
  onSnapshot(collection(db,"users"),sn=>{const m={};sn.forEach(d=>{const v=d.data();if(v.id)m[v.id]=Object.assign({},v,{name:v.name||v.id,uid:d.id})});DB.users=m;
   const me=m[CUR];window._me=me||null;window.cfPhoneCheck&&window.cfPhoneCheck();if(first&&me){first=0;if(Array.isArray(me.following)){S.fol=me.following.slice();try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}}}ref()},bad);
  onSnapshot(query(collection(db,"posts"),where("vis","==","Public")),sn=>{pubP=sn.docs.map(mp);mg()},bad);
